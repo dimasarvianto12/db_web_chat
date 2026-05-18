@@ -1,40 +1,77 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Real-time Chat Room') }}
-        </h2>
+        <div class="flex justify-between items-center">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Aplikasi Chat Real-time PRO') }}
+            </h2>
+            <button onclick="toggleGroupModal(true)" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg font-bold text-sm transition shadow">
+                ➕ Buat Grup Baru
+            </button>
+        </div>
     </x-slot>
 
     <div class="py-12">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg flex text-gray-900" style="height: 600px;">
+            <div class="bg-white overflow-hidden shadow-xl sm:rounded-xl flex text-gray-900" style="height: 600px;">
                 
-                <!-- Sidebar: Daftar User -->
-                <div class="w-1/3 border-r p-4 overflow-y-auto bg-gray-50">
-                    <h3 class="font-bold mb-4 text-lg border-b pb-2 text-gray-700">Daftar Pengguna</h3>
-                    <ul>
-                        @foreach($users as $user)
-                            <li class="p-3 bg-white mb-2 rounded shadow-sm cursor-pointer hover:bg-blue-50 transition border border-gray-100" 
-                                onclick="selectUser({{ $user->id }}, '{{ $user->name }}')">
-                                <span class="font-medium text-gray-800">{{ $user->name }}</span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-
-                <!-- Box Chat -->
-                <div class="w-2/3 flex flex-col justify-between p-4 bg-white">
-                    <div id="chat-header" class="font-bold text-lg border-b pb-2 text-gray-700">Pilih user untuk mulai chat</div>
+                <div class="w-1/3 border-r border-gray-200 flex flex-col bg-gray-50 p-4 space-y-4">
+                    <h1 class="text-xl font-bold">Obrolan</h1>
                     
-                    <!-- Tempat Pesan -->
-                    <div id="chat-box" class="flex-1 my-4 p-4 bg-gray-50 rounded-lg overflow-y-auto space-y-3 flex flex-col border">
-                        <div class="text-gray-400 text-center my-auto">Silakan pilih salah satu pengguna di sebelah kiri untuk memulai obrolan.</div>
+                    <div class="overflow-y-auto max-h-48 border-b border-gray-200 pb-3">
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase mb-2">👥 Daftar Grup Anda</h3>
+                        @if($groups->isEmpty())
+                            <p class="text-xs text-gray-400 italic">Anda belum bergabung di grup manapun.</p>
+                        @endif
+                        @foreach($groups as $group)
+                            <button type="button" onclick="selectGroup({{ $group->id }}, '{{ $group->name }}', {{ $group->creator_id }})" class="w-full bg-blue-50 border border-blue-200 p-3 rounded-lg text-left mb-2 hover:bg-blue-100 transition flex items-center justify-between">
+                                <span class="font-semibold text-blue-900">📢 {{ $group->name }}</span>
+                                @if($group->creator_id === Auth::id())
+                                    <span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full font-bold">Admin</span>
+                                @endif
+                            </button>
+                        @endforeach
                     </div>
 
-                    <!-- Input Form -->
-                    <div class="flex gap-2 pt-2 border-t">
-                        <input type="text" id="message-input" class="w-full border border-gray-300 rounded-lg p-2 focus:outline-none focus:border-blue-500" placeholder="Ketik pesan...">
-                        <button onclick="sendMessage()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium transition">Kirim</button>
+                    <div class="flex-1 overflow-y-auto">
+                        <h3 class="text-xs font-semibold text-gray-500 uppercase mb-2 flex justify-between">
+                            <span>👤 Daftar Pengguna</span>
+                            <span id="online-count" class="text-blue-600 font-normal normal-case">0 online</span>
+                        </h3>
+                        @foreach($users as $user)
+                            <button type="button" onclick="selectUser({{ $user->id }}, '{{ $user->name }}')" class="w-full bg-white border border-gray-200 p-3 rounded-lg text-left mb-2 hover:bg-gray-100 transition flex items-center justify-between">
+                                <span class="font-semibold text-gray-800">{{ $user->name }}</span>
+                                <span id="status-user-{{ $user->id }}" class="h-3 w-3 rounded-full bg-gray-400 border border-white"></span>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                <div class="w-2/3 flex flex-col justify-between bg-white p-4">
+                    <div class="border-b border-gray-200 pb-3 flex justify-between items-center">
+                        <div>
+                            <h3 id="chat-header-name" class="font-bold text-lg text-gray-800">Silakan pilih obrolan</h3>
+                            <p id="chat-status" class="text-xs text-gray-500">Pilih teman atau grup di sebelah kiri</p>
+                        </div>
+                        <div id="admin-tools" class="hidden">
+                            <select id="invite-user-select" class="text-xs border-gray-300 rounded-lg p-1.5 mr-1">
+                                <option value="">-- Pilih User --</option>
+                                @foreach($users as $user)
+                                    <option value="{{ $user->id }}">{{ $user->name }}</option>
+                                @endforeach
+                            </select>
+                            <button onclick="addUserToGroup()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs px-3 py-2 rounded-lg font-bold transition">
+                                ➕ Undang
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="chat-box" class="flex-1 my-4 p-4 bg-gray-100 rounded-lg overflow-y-auto space-y-2 flex flex-col">
+                        <div class="text-gray-400 text-center my-auto">Belum ada obrolan yang dipilih.</div>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="message-input" class="flex-1 border border-gray-300 rounded-lg px-4 py-2" placeholder="Ketik pesan..." onkeypress="if(event.key === 'Enter') sendMessage()">
+                        <button onclick="sendMessage()" class="bg-blue-600 text-white px-6 py-2 rounded-lg font-bold hover:bg-blue-700">Kirim</button>
                     </div>
                 </div>
 
@@ -42,106 +79,206 @@
         </div>
     </div>
 
-    <!-- SCRIPT LOGIKA REAL-TIME CHAT -->
+    <div id="groupModal" class="fixed inset-0 bg-gray-900 bg-opacity-50 hidden flex items-center justify-center z-50">
+        <div class="bg-white rounded-xl p-6 w-96 shadow-2xl">
+            <h3 class="text-lg font-bold mb-4">Buat Grup Chat Baru</h3>
+            <form action="{{ route('groups.create') }}" method="POST">
+                @csrf
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Grup</label>
+                    <input type="text" name="name" required class="w-full border-gray-300 rounded-lg p-2 focus:ring focus:ring-blue-200" placeholder="Contoh: Tim Developer">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="toggleGroupModal(false)" class="bg-gray-200 hover:bg-gray-300 px-4 py-2 rounded-lg text-sm font-bold">Batal</button>
+                    <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-bold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         let currentReceiverId = null;
+        let currentGroupId = null;
+        let currentGroupCreatorId = null;
         const currentUserId = {{ Auth::id() }};
+        let usersMap = {};
 
-        // 1. Pilih User & Ambil Riwayat Chat (AJAX)
-        function selectUser(id, name) {
-            currentReceiverId = id;
-            document.getElementById('chat-header').innerText = "Chat dengan " + name;
-            document.getElementById('chat-box').innerHTML = '<div class="text-gray-400 text-center my-auto">Memuat pesan...</div>';
-            
-            fetch(`/messages/${id}`)
-                .then(res => res.json())
-                .then(messages => {
-                    document.getElementById('chat-box').innerHTML = ""; // Bersihkan text memuat
-                    if(messages.length === 0) {
-                        document.getElementById('chat-box').innerHTML = '<div class="text-gray-400 text-center my-auto">Belum ada obrolan. Mulai sapa mereka!</div>';
-                    } else {
-                        messages.forEach(msg => appendMessage(msg));
-                    }
-                });
+        @foreach($users as $user)
+            usersMap[{{ $user->id }}] = "{{ $user->name }}";
+        @endforeach
+        usersMap[currentUserId] = "Anda";
+
+        // Kontrol Modal
+        function toggleGroupModal(show) {
+            document.getElementById('groupModal').classList.toggle('hidden', !show);
         }
 
-        // 2. Fungsi tempel pesan ke dalam Box Chat
-        function appendMessage(msg) {
+        // Pilih User Chat Privat
+        function selectUser(id, name) {
+            currentGroupId = null;
+            currentGroupCreatorId = null;
+            currentReceiverId = id;
+            document.getElementById('admin-tools').classList.add('hidden'); // Sembunyikan tombol undang
+            
+            document.getElementById('chat-header-name').innerText = "Chat dengan: " + name;
+            document.getElementById('chat-status').innerText = "Pesan Pribadi";
+            
+            loadMessages('/messages/' + id, false);
+        }
+
+        // Pilih Obrolan Grup Dinamis
+        function selectGroup(id, name, creatorId) {
+            currentReceiverId = null;
+            currentGroupId = id;
+            currentGroupCreatorId = creatorId;
+
+            // Munculkan panel undang hanya jika yang membuka grup adalah admin pembuatnya
+            if (creatorId === currentUserId) {
+                document.getElementById('admin-tools').classList.remove('hidden');
+            } else {
+                document.getElementById('admin-tools').classList.add('hidden');
+            }
+
+            document.getElementById('chat-header-name').innerText = "Grup: " + name;
+            document.getElementById('chat-status').innerText = "Obrolan Publik Grup";
+
+            loadMessages('/group-messages/' + id, true);
+        }
+
+        function loadMessages(url, isGroup) {
+            const chatBox = document.getElementById('chat-box');
+            chatBox.innerHTML = '<div class="text-gray-500 text-center my-auto">Memuat pesan...</div>';
+
+            fetch(url)
+                .then(res => res.json())
+                .then(messages => {
+                    chatBox.innerHTML = "";
+                    if (!messages || messages.length === 0) {
+                        chatBox.innerHTML = '<div class="text-gray-400 text-center my-auto">Belum ada pesan. Mulai obrolan!</div>';
+                    } else {
+                        messages.forEach(msg => appendMessage(msg, isGroup));
+                    }
+                }).catch(err => console.error(err));
+        }
+
+        // Kirim Permintaan Tambah Anggota (AJAX)
+        function addUserToGroup() {
+            const select = document.getElementById('invite-user-select');
+            const userId = select.value;
+            if (!userId) return alert('Pilih anggota terlebih dahulu!');
+
+            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+            fetch(`/groups/${currentGroupId}/add-user`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify({ user_id: userId })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.error) {
+                    alert(data.error);
+                } else {
+                    alert(data.status);
+                    select.value = "";
+                }
+            }).catch(err => console.error(err));
+        }
+
+        function appendMessage(msg, isGroupMode) {
+            if (!msg || !msg.message) return;
             const chatBox = document.getElementById('chat-box');
             
-            // Hapus placeholder teks jika ada
-            if (chatBox.querySelector('.text-gray-400')) {
+            if (chatBox.innerText.includes("Belum ada") || chatBox.innerText.includes("Memuat")) {
                 chatBox.innerHTML = "";
             }
 
+            const isMine = msg.sender_id === currentUserId;
             const div = document.createElement('div');
+            div.style.padding = "8px 12px";
+            div.style.borderRadius = "8px";
+            div.style.maxWidth = "70%";
+            div.style.marginBottom = "5px";
             
-            // Atur posisi balon chat kiri/kanan
-            if(msg.sender_id === currentUserId) {
-                div.className = "p-2 px-4 rounded-lg max-w-xs bg-blue-600 text-white self-end text-left shadow-sm break-words";
+            if (isMine) {
+                div.style.backgroundColor = "#2563eb";
+                div.style.color = "white";
+                div.style.alignSelf = "flex-end";
+                div.innerText = msg.message;
             } else {
-                div.className = "p-2 px-4 rounded-lg max-w-xs bg-gray-200 text-gray-800 self-start text-left shadow-sm break-words";
+                div.style.backgroundColor = "white";
+                div.style.color = "#1f2937";
+                div.style.alignSelf = "flex-start";
+                div.style.border = "1px solid #e5e7eb";
+                
+                if (isGroupMode) {
+                    let senderName = usersMap[msg.sender_id] || "Pengguna Lain";
+                    div.innerHTML = `<strong style="color:#2563eb; display:block; font-size:11px;">${senderName}</strong> ${msg.message}`;
+                } else {
+                    div.innerText = msg.message;
+                }
             }
-            
-            div.innerText = msg.message;
+
             chatBox.appendChild(div);
-            chatBox.scrollTop = chatBox.scrollHeight; // Auto scroll ke bawah
+            chatBox.scrollTop = chatBox.scrollHeight;
         }
 
-        // 3. Kirim Pesan ke Server (AJAX)
-function sendMessage() {
-    const input = document.getElementById('message-input');
-    if(!input.value.trim() || !currentReceiverId) return;
+        function sendMessage() {
+            const input = document.getElementById('message-input');
+            if (!input.value.trim() || (!currentReceiverId && !currentGroupId)) return;
 
-    const messageText = input.value;
-    const data = { 
-        receiver_id: currentReceiverId, 
-        message: messageText 
-    };
+            const text = input.value;
+            const data = { message: text, receiver_id: currentReceiverId, group_id: currentGroupId };
+            const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
-    // Ambil token CSRF langsung dari meta tag HTML
-    const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            input.value = "";
+            appendMessage({ sender_id: currentUserId, message: text }, currentGroupId !== null);
 
-    input.value = ""; // Kosongkan input setelah tombol diklik
-
-    fetch('/messages', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Accept': 'application/json',
-            'X-CSRF-TOKEN': csrfToken // Menggunakan token yang valid
-        },
-        body: JSON.stringify(data)
-    })
-    .then(res => {
-        if (!res.ok) {
-            throw new Error('Gagal mengirim pesan ke server');
+            fetch('/messages', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf },
+                body: JSON.stringify(data)
+            });
         }
-        return res.json();
-    })
-    .then(res => {
-        // Tampilkan pesan di layar kita setelah server sukses menyimpan data
-        appendMessage(res.message); 
-    })
-    .catch(err => {
-        console.error(err);
-        alert('Gagal mengirim pesan. Silakan cek koneksi atau terminal.');
-        input.value = messageText; // Kembalikan teks jika gagal kirim
-    });
-}
 
-        // 4. MENDENGARKAN WEBSOCKET (Laravel Echo)
+        // RADAR REAL-TIME MULTI-CHANNEL
         window.addEventListener('DOMContentLoaded', () => {
             if (window.Echo) {
+                // Listen Private Chat
                 window.Echo.private(`chat.${currentUserId}`)
                     .listen('MessageSent', (e) => {
-                        // Jika sedang membuka chat dari si pengirim, langsung tempel pesannya
-                        if(e.message.sender_id === currentReceiverId) {
-                            appendMessage(e.message);
-                        } else {
-                            // Opsional: Notifikasi jika ada pesan masuk dari orang lain
-                            alert("Ada pesan baru dari pengguna lain!");
+                        if (e && e.message && e.message.sender_id === currentReceiverId) {
+                            appendMessage(e.message, false);
                         }
+                    });
+
+                // Listen Seluruh Room Grup yang Diikuti Secara Dinamis
+                @foreach($groups as $group)
+                    window.Echo.join(`group.{{ $group->id }}`)
+                        .listen('GroupMessageSent', (e) => {
+                            if (e && e.message && currentGroupId === {{ $group->id }} && e.message.sender_id !== currentUserId) {
+                                appendMessage(e.message, true);
+                            }
+                        });
+                @endforeach
+
+                // Online/Offline Presence Status Tracker
+                window.Echo.join('online')
+                    .here((users) => {
+                        const countElem = document.getElementById('online-count');
+                        if (countElem) countElem.innerText = `${users.length} online`;
+                        users.forEach(u => {
+                            let dot = document.getElementById(`status-user-${u.id}`);
+                            if (dot) { dot.classList.remove('bg-gray-400'); dot.classList.add('bg-green-500'); }
+                        });
+                    })
+                    .joining((u) => {
+                        let dot = document.getElementById(`status-user-${u.id}`);
+                        if (dot) { dot.classList.remove('bg-gray-400'); dot.classList.add('bg-green-500'); }
+                    })
+                    .leaving((u) => {
+                        let dot = document.getElementById(`status-user-${u.id}`);
+                        if (dot) { dot.classList.remove('bg-green-500'); dot.classList.add('bg-gray-400'); }
                     });
             }
         });

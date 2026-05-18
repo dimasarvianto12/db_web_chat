@@ -6,25 +6,32 @@ use App\Models\Message;
 use Illuminate\Broadcasting\Channel;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
-use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow; // Pakai ini agar instan
+use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
 
-class MessageSent implements ShouldBroadcastNow
+class MessageSent implements ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets, SerializesModels;
 
     public $message;
 
+    /**
+     * Create a new event instance.
+     */
     public function __construct(Message $message)
     {
         $this->message = $message;
     }
 
-    // Menentukan channel ke mana pesan ini dikirim (Private Channel)
+    /**
+     * Get the channels the event should broadcast on.
+     *
+     * @return array<int, \Illuminate\Broadcasting\Channel>
+     */
     public function broadcastOn(): array
     {
-        // Pesan dikirim ke channel khusus penerima
+        // Memastikan pesan dikirim ke radar milik ID si penerima (Receiver)
         return [
             new PrivateChannel('chat.' . $this->message->receiver_id),
         ];
